@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>StudyNote</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- SIDEBAR -->
+  <div id="sidebar">
+    <div class="sb-logo">Study<span>Note</span><button class="sb-toggle-btn" onclick="toggleSidebar()" title="サイドバーを折り畳む">‹</button></div>
+
+    <div class="sb-date">
+      <div class="sb-date-label">今日の日付</div>
+      <div id="date-display" onclick="startDE()">
+        <span id="date-txt"></span><span style="font-size:12px;color:var(--t3);margin-left:4px">✏</span>
+      </div>
+      <div id="date-edit-form">
+        <div class="date-row">
+          <input type="number" class="di di-y" id="dy" min="2000" max="2099">
+          <span style="color:var(--t3);font-size:13px">年</span>
+          <input type="number" class="di di-m" id="dm" min="1" max="12">
+          <span style="color:var(--t3);font-size:13px">月</span>
+          <input type="number" class="di di-d" id="dd" min="1" max="31">
+          <span style="color:var(--t3);font-size:13px">日</span>
+        </div>
+        <div class="date-btns">
+          <button class="ok" onclick="applyDE()">確定</button>
+          <button class="cn" onclick="cancelDE()">キャンセル</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sb-home-wrap">
+      <div class="sb-btn home" id="sb-home" onclick="navHome()">🏠 ホーム</div>
+    </div>
+    <div class="sb-folders">
+      <div class="sb-sec-label">フォルダ</div>
+      <div id="sb-flist"></div>
+      <div class="sb-add" onclick="openAddFolder(false)">＋ 新しいフォルダ</div>
+    </div>
+    <div class="sb-bottom">
+      <div class="sb-btn" onclick="openSettings()">⚙ 設定</div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div id="main">
+
+    <!-- HOME -->
+    <div id="home-view" class="view">
+      <div class="greet">
+        <h1 id="greet-txt">こんにちは 👋</h1>
+        <p id="greet-sub"></p>
+      </div>
+      <div class="rev-sec">
+        <div class="rev-hdr">
+          <span class="rev-hdr-text">🔁 復習</span>
+          <button id="upg-btn" class="upg-btn locked" onclick="openAIModal()">Upgrade</button>
+          <span class="rev-hdr-line"></span>
+        </div>
+        <div id="rev-cards"></div>
+        <div id="no-rev" class="empty hidden">
+          <div class="ei">✨</div>
+          <div class="et">復習はありません</div>
+          <div class="es">気をつける点を追加すると自動で表示されます</div>
+        </div>
+      </div>
+      <div>
+        <div class="sec-title">📁 すべてのフォルダ</div>
+        <div id="home-grid" class="folders-grid"></div>
+        <div id="no-folders" class="empty hidden">
+          <div class="ei">📂</div>
+          <div class="et">フォルダがありません</div>
+          <div class="es">左から追加してください</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FOLDER -->
+    <div id="folder-view" class="view off">
+      <div class="fv-hd">
+        <button class="back-btn" onclick="folderBack()">←</button>
+        <div class="fv-title" id="fv-title"></div>
+      </div>
+      <div class="fv-body">
+        <div class="tabs">
+          <button class="tab active" data-tab="subfolder" onclick="switchTab(this)">サブフォルダ</button>
+          <button class="tab" data-tab="todo" onclick="switchTab(this)">Todo</button>
+          <button class="tab" data-tab="mistake" onclick="switchTab(this)">気をつける点</button>
+        </div>
+        <div id="nlist" class="nlist"></div>
+      </div>
+    </div>
+
+    <!-- NOTE -->
+    <div id="note-view" class="view off">
+      <div class="nv-hd">
+        <button class="back-btn" onclick="noteBack()">←</button>
+        <div style="flex:1"></div>
+        <div class="nv-acts">
+          <button class="hbtn" id="btn-del" onclick="delNote()">🗑 削除</button>
+          <button class="hbtn primary" id="btn-save" onclick="saveNote()">保存</button>
+        </div>
+      </div>
+      <div class="nv-body">
+        <div id="ntbadge" class="ntbadge"></div>
+        <input type="text" class="title-inp" id="ntitle" placeholder="タイトルを入力...">
+        <textarea class="memo-inp" id="nmemo" placeholder="メモを入力..."></textarea>
+        <div id="ndiv" class="ndiv hidden"></div>
+        <div id="nimg-sec" class="img-sec hidden">
+          <div class="img-label">📸 画像</div>
+          <div id="igrid" class="igrid"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div id="toast"></div>
+<button class="fab hidden" id="fab" onclick="fabClick()">＋</button>
+<div id="fab-menu" class="hidden">
+  <div class="ctx-item" onclick="closeFab();openAddNote()">📝 項目を追加</div>
+  <div class="ctx-item" onclick="closeFab();openAddFolder(true)">📁 サブフォルダを追加</div>
+</div>
+
+<!-- ADD FOLDER -->
+<div id="m-folder" class="overlay hidden" onclick="oc(event,'m-folder')">
+  <div class="modal">
+    <div class="m-title">📁 新しいフォルダ</div>
+    <div class="m-field">
+      <label class="m-label">フォルダ名</label>
+      <input type="text" class="m-input" id="fi-name" placeholder="フォルダ名を入力...">
+    </div>
+    <div class="m-field">
+      <label class="m-label">アイコン</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <span class="icon-opt sel" onclick="pickIcon(this,'📁')">📁</span>
+        <span class="icon-opt" onclick="pickIcon(this,'📚')">📚</span>
+        <span class="icon-opt" onclick="pickIcon(this,'✏')">✏</span>
+        <span class="icon-opt" onclick="pickIcon(this,'🔬')">🔬</span>
+        <span class="icon-opt" onclick="pickIcon(this,'💡')">💡</span>
+        <span class="icon-opt" onclick="pickIcon(this,'🧮')">🧮</span>
+        <span class="icon-opt" onclick="pickIcon(this,'🗂')">🗂</span>
+        <span class="icon-opt" onclick="pickIcon(this,'⭐')">⭐</span>
+      </div>
+    </div>
+    <div class="m-actions">
+      <button class="btn btn-g" onclick="cm('m-folder')">キャンセル</button>
+      <button class="btn btn-p" onclick="doAddFolder()">作成</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD NOTE -->
+<div id="m-note" class="overlay hidden" onclick="oc(event,'m-note')">
+  <div class="modal">
+    <div class="m-title">📝 新しい項目</div>
+    <div class="m-field">
+      <label class="m-label">種類</label>
+      <div class="type-sel">
+        <div class="topt sel" id="topt-todo" onclick="pickType('todo')"><span class="tic">✅</span>Todo</div>
+        <div class="topt" id="topt-mist" onclick="pickType('mistake')"><span class="tic">❌</span>気をつける点</div>
+      </div>
+    </div>
+    <div class="m-field">
+      <label class="m-label">タイトル（省略可）</label>
+      <input type="text" class="m-input" id="ni-name" placeholder="タイトルを入力...">
+    </div>
+    <div class="m-actions">
+      <button class="btn btn-g" onclick="cm('m-note')">キャンセル</button>
+      <button class="btn btn-p" onclick="doAddNote()">作成</button>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div id="m-settings" class="overlay hidden" onclick="oc(event,'m-settings')">
+  <div class="modal" style="width:460px">
+    <div class="m-title">⚙ 設定</div>
+    <div class="s-row">
+      <div><div class="s-lab">起動時に開くフォルダ</div><div class="s-desc">アプリ起動時に自動で開くフォルダ</div></div>
+      <select class="m-input" id="def-sel" onchange="setDefFolder(this.value)" style="width:140px;padding:5px 8px">
+        <option value="">なし（ホーム）</option>
+      </select>
+    </div>
+    <div class="s-row"><div><div class="s-lab">復習タイミング 1回目</div><div class="s-desc">追加から何日後</div></div><input type="number" class="s-inp" id="sr1" min="1"></div>
+    <div class="s-row"><div><div class="s-lab">復習タイミング 2回目</div></div><input type="number" class="s-inp" id="sr2" min="1"></div>
+    <div class="s-row"><div><div class="s-lab">復習タイミング 3回目</div></div><input type="number" class="s-inp" id="sr3" min="1"></div>
+    <div class="m-actions">
+      <button class="btn btn-g" onclick="cm('m-settings')">閉じる</button>
+      <button class="btn btn-p" onclick="saveSettings()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM -->
+<div id="m-confirm" class="overlay hidden" onclick="oc(event,'m-confirm')">
+  <div class="modal" style="width:340px">
+    <div class="m-title" id="cf-title">確認</div>
+    <div id="cf-msg" style="font-size:13px;color:var(--t2);margin-bottom:20px;line-height:1.6"></div>
+    <div class="m-actions">
+      <button class="btn btn-g" onclick="cfCancel()">キャンセル</button>
+      <button class="btn btn-d" onclick="cfOk()">削除</button>
+    </div>
+  </div>
+</div>
+
+<!-- IMG PREVIEW -->
+<div id="m-img" class="overlay hidden" onclick="cm('m-img')">
+  <img id="img-prev" src="" style="max-width:90vw;max-height:90vh;border-radius:10px;box-shadow:0 8px 40px rgba(0,0,0,.7)">
+</div>
+
+<!-- AI UNLOCK MODAL -->
+<div id="m-ai" class="overlay hidden" onclick="oc(event,'m-ai')">
+  <div class="modal" style="width:340px">
+    <div class="m-title" id="ai-m-title">🤖 AI機能</div>
+    <div id="ai-m-body"></div>
+    <div class="m-actions">
+      <button class="btn btn-g" onclick="cm('m-ai')">キャンセル</button>
+      <button class="btn btn-p" id="ai-m-btn" onclick="submitAICode()">有効化</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="img-input" accept="image/*" style="display:none" multiple onchange="handleImgs(event)">
+
+<script src="script.js"></script>
+</body>
+</html>
